@@ -25,6 +25,7 @@ function choose(i,j=0){
  Array.from($('#tabs').children).forEach((t,k)=>t.setAttribute('aria-pressed',k===i));
  s.replaceChildren();rates[names[i]].forEach((v,k)=>{if(v)s.add(new Option(title(i,k),k))});s.value=j;update()
 }
+if($("#tabs")){
 names.forEach((name,i)=>{
  let t=button(name,()=>choose(i),$('#tabs'));t.insertAdjacentHTML('afterbegin',logo(i));
  let line=document.createElement('div');line.className='line';line.innerHTML='<b>'+logo(i).replaceAll('ig0','ig2')+name+'</b>';$('#list').append(line);
@@ -33,6 +34,7 @@ names.forEach((name,i)=>{
 choose(names[+new URLSearchParams(location.search).get('network')] ? +new URLSearchParams(location.search).get('network') : 0);
 q.oninput=s.onchange=u.oninput=update;
 for(const [key,d] of [['minus',-100],['plus',100]])$('#'+key).onclick=()=>{q.value=Math.max(10,Math.min(100000,+q.value+d));update()};
+}
 function show(t){$('#title').textContent=t;body.replaceChildren();if(!modal.open)modal.showModal()}
 function info(text,parent=body,tag='p'){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 function summary(a){
@@ -40,12 +42,13 @@ function summary(a){
 }
 function persist(next){try{localStorage.setItem('hp1',JSON.stringify(next));drafts=next;return true}catch{info('Պահպանումը չհաջողվեց։ Թույլատրիր տվյալների պահպանումը դիտարկիչում։');return false}}
 function historyView(){
- show('Իմ պատվերները');info(drafts.length?'Այս սարքում պահպանված սևագրեր':'Դեռ պահպանված սևագրեր չունես։');
+ show('Իմ պատվերները');const list=info('Բեռնվում է…',body,'div');loadOrders(list);info(drafts.length?'Այս սարքում պահպանված սևագրեր':'Դեռ պահպանված սևագրեր չունես։');
  drafts.forEach(a=>{let el=summary(a),actions=info('',el,'div');actions.className='actions';
  button('Խմբագրել',()=>{edit=a.id;choose(a.i,a.j);q.value=a.n;u.value=a.link;update();modal.close();$('#order').scrollIntoView()},actions);
  button('Ջնջել',()=>{if(persist(drafts.filter(b=>b.id!==a.id))){if(edit===a.id)edit=null;historyView()}},actions)});
  button('Նոր պատվեր',()=>{edit=null;u.value='';q.value=1000;update();modal.close();$('#order').scrollIntoView()},body,'primary')
 }
+if($('#saved')){
 $('#saved').onclick=historyView;$('.close').onclick=()=>modal.close();
 $('form').onsubmit=e=>{
  e.preventDefault();let fail=t=>$('#error').textContent=t;
@@ -56,9 +59,10 @@ $('form').onsubmit=e=>{
  }catch{return fail('Մուտքագրիր '+names[net]+'-ի վավեր հանրային հղում։')}
  if(net===0&&Boolean(+s.value)!==/^\/(p|reels?|tv|stories)\/.+/.test(link.pathname))return fail(+s.value?'Տեղադրիր հրապարակման հղումը։':'Տեղադրիր էջի հղումը։');
  let a={id:edit||Date.now(),i:net,j:+s.value,n:+q.value,price:cost(),link:link.href};
- show('Պատվերի ամփոփում');summary(a);info('Սա նախնական հաշվարկ է։ Սևագիրը կպահվի միայն այս սարքում։ Գումար չի գանձվի, և պատվերը չի ուղարկվի։');
- button('Պահպանել սևագիրը',()=>{if(persist([a,...drafts.filter(b=>b.id!==a.id)])){edit=null;u.value='';historyView()}},body,'primary');button('Խմբագրել',()=>modal.close(),body)
+ show('Պատվերի ամփոփում');summary(a);info('Փորձարկման դեպքում հղումն ու պատվերի տվյալները կուղարկվեն կայքի կառավարչին։ Օգտագործիր հանրային փորձնական հղում։ Գումար չի գանձվի։');checkoutAction(a);
+ button('Պահպանել սևագիրը',()=>{if(persist([a,...drafts.filter(b=>b.id!==a.id)])){edit=null;u.value='';historyView()}},body);button('Խմբագրել',()=>modal.close(),body)
 };
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'));
 $('nav').onclick=()=>{if($('nav').classList.contains('open'))$('#menu').click()};
 $('footer a').onclick=()=>$('#privacy').open=true;
+}
